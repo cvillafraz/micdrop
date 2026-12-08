@@ -1,0 +1,69 @@
+{
+  "name": "micdrop",
+  "image": "mcr.microsoft.com/devcontainers/base:trixie@sha256:71b6fe7c4e07ec747a94a72b2a17f2f8c286eaa7b1c59862888df764efb8b6c6",
+  "remoteUser": "root",
+  "containerUser": "root",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "customizations": {
+    "dap": {
+      "postCacheBuild": [
+        {
+          "description": "Install uv 0.13.13 from its GitHub release (astral.sh is not on the Trusted list)",
+          "command": "curl -fsSL https://github.com/astral-sh/uv/releases/download/0.13.13/uv-$(uname -m)-unknown-linux-gnu.tar.gz | tar -xz --strip-components=1 -C /usr/local/bin",
+          "continueOnError": false
+        },
+        {
+          "description": "Install pnpm 10.15.0 (matches packageManager in package.json)",
+          "command": "npm install -g pnpm@10.15.0",
+          "continueOnError": false
+        },
+        {
+          "description": "Install frontend dependencies",
+          "command": "pnpm install --frozen-lockfile",
+          "continueOnError": false
+        },
+        {
+          "description": "Install Python 3.13 and backend dependencies (with dev group for pytest)",
+          "command": "uv sync --frozen --group dev",
+          "cwd": "backend",
+          "continueOnError": false
+        }
+      ],
+      "postSessionStart": [
+        {
+          "description": "Catch up frontend dependencies if the lockfile changed",
+          "command": "pnpm install --frozen-lockfile --prefer-offline"
+        },
+        {
+          "description": "Catch up backend dependencies if uv.lock changed",
+          "command": "uv sync --frozen --group dev",
+          "cwd": "backend"
+        },
+        {
+          "description": "Write placeholder env files when missing",
+          "command": "sh .devcontainer/dap-session-env.sh"
+        }
+      ],
+      "tunnelEnv": {
+        "NEXT_PUBLIC_BACKEND_URL": 8000,
+        "NEXT_PUBLIC_API_ENDPOINT": { "port": 8000, "path": "/analyze-pitch" }
+      },
+      "services": [
+        {
+          "name": "backend",
+          "command": "cd backend && uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000",
+          "port": 8000,
+          "tunnel": true
+        },
+        {
+          "name": "frontend",
+          "command": "pnpm dev --port 3000",
+          "port": 3000,
+          "tunnel": true
+        }
+      ]
+    }
+  }
+}

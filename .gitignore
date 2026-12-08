@@ -245,3 +245,6 @@ __marimo__/
 # pycharm mac os
 .DS_Store
 .idea/
+
+# pnpm store (created inside the repo when $HOME is on another filesystem)
+.pnpm-store/
